@@ -11,8 +11,8 @@ from data_processing.feature_extraction import (
     compute_venue_averages,
     compute_h2h_features,
     compute_is_big_game,
-    get_team_elo,              
-    get_league_position,
+    compute_elo_ratings,
+    compute_league_table,
 )
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -79,12 +79,14 @@ def compute_features_for_upcoming_match(historical_data: pd.DataFrame, match: pd
         HISTORIC_TOP6
     )
 
-    home_elo = get_team_elo(historical_data, home_team)
-    away_elo = get_team_elo(historical_data, away_team)
+    elo_ratings = compute_elo_ratings(historical_data)
+    home_elo = elo_ratings.get(home_team, 1500)
+    away_elo = elo_ratings.get(away_team, 1500)
     elo_diff = home_elo - away_elo
     
-    home_pos = get_league_position(historical_data, home_team, season)
-    away_pos = get_league_position(historical_data, away_team, season)
+    league_positions = compute_league_table(historical_data, season)
+    home_pos = league_positions.get(home_team, 10)
+    away_pos = league_positions.get(away_team, 10)
     position_diff = away_pos - home_pos
 
     return {

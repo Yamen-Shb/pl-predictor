@@ -272,8 +272,6 @@ def main(show_plots):
 
     plot_model_diagnostics(home_model, X_train, y_train, X_val, y_val, "Home Goals", show_plots)
 
-    home_model.save_model(ARTIFACTS_DIR / "xgb_home_goals.json")
-
     print("\nTraining AWAY goals model...")
     X_train, y_train = split_features_targets(train_df, "away_goals")
     X_val, y_val = split_features_targets(val_df, "away_goals")
@@ -287,6 +285,7 @@ def main(show_plots):
 
     plot_model_diagnostics(away_model, X_train, y_train, X_val, y_val, "Away Goals", show_plots)
 
+    home_model.save_model(ARTIFACTS_DIR / "xgb_home_goals.json")
     away_model.save_model(ARTIFACTS_DIR / "xgb_away_goals.json")
 
     print("\nTraining complete. Models saved.")

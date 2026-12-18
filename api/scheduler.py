@@ -39,17 +39,16 @@ def last_processed_match_date():
     return None
 
 
-def newest_match_date():
+def load_flat_matches() -> pd.DataFrame | None:
     match_files = sorted((PROJECT_ROOT / "data/processed").glob("matches_flat_*.parquet"))
-
-    dfs = []
-    for f in match_files:
-        if f.exists():
-            dfs.append(pd.read_parquet(f))
+    dfs = [pd.read_parquet(path) for path in match_files if path.exists()]
     if not dfs:
         return None
 
-    df_all = pd.concat(dfs, ignore_index=True)
+    return pd.concat(dfs, ignore_index=True)
+
+
+def newest_match_date(df_all: pd.DataFrame) -> pd.Timestamp:
     latest = df_all["date"].max()
     # Normalize to UTC-aware timestamp for consistent comparisons.
     if isinstance(latest, pd.Timestamp):
@@ -88,7 +87,12 @@ def run_weekly_pipeline() -> bool:
         logger.error(f"Weekly fetcher failed: {e}")
         return False
     
-    latest_match = newest_match_date()
+    df_all = load_flat_matches()
+    if df_all is None:
+        logger.warning("No match data found. Skipping weekly pipeline.")
+        return False
+
+    latest_match = newest_match_date(df_all)
 
     if last_date:
         logger.info(f"Last processed match date: {last_date.date()}")
@@ -104,13 +108,6 @@ def run_weekly_pipeline() -> bool:
 
     # 2. Feature extraction
     try:
-        logger.info("Loading flattened match data for feature extraction...")
-        match_files = sorted((PROJECT_ROOT / "data/processed").glob("matches_flat_*.parquet"))
-        if not match_files:
-            logger.warning("No flattened match files found. Skipping feature extraction.")
-            return False
-        df_all = pd.concat([pd.read_parquet(path) for path in match_files], ignore_index=True)
-
         logger.info("Running feature extraction...")
         extract_and_append_features(
             df_all,

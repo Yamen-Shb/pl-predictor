@@ -258,14 +258,15 @@ def compute_features_for_match(historical_data, match, rolling_window, derby_gro
     h2h_home_points_last5, h2h_away_points_last5 = compute_h2h_features(historical_data, home_team, away_team, rolling_window)
     is_big_game = compute_is_big_game(home_team, away_team, derby_groups, historic_top6)
 
-    # NEW: ELO ratings
-    home_elo = get_team_elo(historical_data, home_team)
-    away_elo = get_team_elo(historical_data, away_team)
+    # Compute shared team state once for both sides of the match.
+    elo_ratings = compute_elo_ratings(historical_data)
+    home_elo = elo_ratings.get(home_team, 1500)
+    away_elo = elo_ratings.get(away_team, 1500)
     elo_diff = home_elo - away_elo
     
-    # NEW: League positions
-    home_pos = get_league_position(historical_data, home_team, season)
-    away_pos = get_league_position(historical_data, away_team, season)
+    league_positions = compute_league_table(historical_data, season)
+    home_pos = league_positions.get(home_team, 10)
+    away_pos = league_positions.get(away_team, 10)
     position_diff = away_pos - home_pos  # Negative = home team better
 
     return {
